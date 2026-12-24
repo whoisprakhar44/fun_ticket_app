@@ -40,7 +40,16 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* Ambient animated mesh backdrop */
+/* Hidden SVG filter bank */
+.svg-filters {
+    position: fixed;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* Ambient animated molten liquid backdrop */
 .bg-scene {
     position: fixed;
     inset: 0;
@@ -48,71 +57,101 @@ body {
     overflow: hidden;
     pointer-events: none;
     background:
-        radial-gradient(circle at 12% 18%, #ffd6e2 0%, transparent 46%),
-        radial-gradient(circle at 88% 15%, #ffe6d5 0%, transparent 42%),
-        radial-gradient(circle at 80% 85%, #ffc9db 0%, transparent 48%),
-        radial-gradient(circle at 18% 82%, #f4dcff 0%, transparent 44%),
-        linear-gradient(135deg, #fff6f8 0%, #ffeef3 100%);
+        radial-gradient(circle at 15% 16%, #ffd0df 0%, transparent 48%),
+        radial-gradient(circle at 86% 14%, #ffe0cb 0%, transparent 44%),
+        radial-gradient(circle at 78% 86%, #ffb8d0 0%, transparent 50%),
+        radial-gradient(circle at 18% 84%, #f1d4ff 0%, transparent 46%),
+        linear-gradient(145deg, #fff5f8 0%, #ffe6ef 100%);
+}
+
+.liquid-mesh {
+    position: absolute;
+    inset: -8%;
+    will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .liquid-mesh {
+        filter: url(#liquid-melt-bg);
+    }
+}
+
+#liquid-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+}
+
+.bg-gloss {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(ellipse 65% 45% at 22% 12%, rgba(255, 255, 255, 0.55), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 82% 85%, rgba(255, 210, 224, 0.35), transparent 65%);
+    pointer-events: none;
 }
 
 .bg-grid {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(201, 24, 74, 0.11) 1px, transparent 1px);
-    background-size: 26px 26px;
-    mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.7), transparent 78%);
-    -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.7), transparent 78%);
+    background-image: radial-gradient(rgba(201, 24, 74, 0.09) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.55), transparent 78%);
+    -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.55), transparent 78%);
 }
 
 .orb {
     position: absolute;
-    border-radius: 50%;
-    filter: blur(60px);
-    opacity: 0.55;
-    will-change: transform;
+    border-radius: 46% 54% 62% 38% / 44% 52% 48% 56%;
+    filter: blur(48px);
+    opacity: 0.62;
+    will-change: transform, border-radius;
 }
 
 .orb-1 {
-    width: 340px;
-    height: 340px;
-    background: #ff7fa0;
-    top: -100px;
-    left: -80px;
+    width: 380px;
+    height: 380px;
+    background: linear-gradient(135deg, #ff5d8f 0%, #ff99ac 100%);
+    top: -110px;
+    left: -90px;
     animation: driftOne 16s ease-in-out infinite alternate;
 }
 
 .orb-2 {
-    width: 280px;
-    height: 280px;
-    background: #ffbc8b;
-    bottom: -90px;
-    right: -60px;
+    width: 320px;
+    height: 320px;
+    background: linear-gradient(135deg, #ffaa78 0%, #ffd0b0 100%);
+    bottom: -100px;
+    right: -70px;
     animation: driftTwo 18s ease-in-out infinite alternate;
 }
 
 .orb-3 {
-    width: 220px;
-    height: 220px;
-    background: #e2b8ff;
-    top: 48%;
-    right: 8%;
-    opacity: 0.38;
+    width: 260px;
+    height: 260px;
+    background: linear-gradient(135deg, #e0aaff 0%, #ff9ebb 100%);
+    top: 44%;
+    right: 6%;
+    opacity: 0.44;
     animation: driftThree 14s ease-in-out infinite alternate;
 }
 
 @keyframes driftOne {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(55px, 40px) scale(1.08); }
+    0% { transform: translate(0, 0) scale(1) rotate(0deg); border-radius: 46% 54% 62% 38% / 44% 52% 48% 56%; }
+    100% { transform: translate(65px, 48px) scale(1.1) rotate(18deg); border-radius: 62% 38% 45% 55% / 58% 42% 58% 42%; }
 }
 
 @keyframes driftTwo {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(-45px, -35px) scale(1.1); }
+    0% { transform: translate(0, 0) scale(1) rotate(0deg); border-radius: 58% 42% 48% 52% / 45% 55% 45% 55%; }
+    100% { transform: translate(-55px, -42px) scale(1.12) rotate(-20deg); border-radius: 42% 58% 60% 40% / 54% 46% 62% 38%; }
 }
 
 @keyframes driftThree {
     0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(-35px, 30px) scale(0.92); }
+    100% { transform: translate(-40px, 34px) scale(0.92); }
 }
 
 /* Floating confetti layer */
@@ -145,27 +184,136 @@ body {
 
 .container {
     position: relative;
-    background: var(--surface);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    border-radius: 28px;
-    padding: 28px 30px 26px;
-    box-shadow: var(--shadow-card);
-    animation: cardEnter 0.65s var(--ease-spring) both;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(26px) saturate(135%);
+    -webkit-backdrop-filter: blur(26px) saturate(135%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 30px;
+    padding: 46px 30px 26px;
+    box-shadow:
+        0 34px 80px -22px rgba(201, 24, 74, 0.28),
+        0 14px 32px -12px rgba(31, 27, 36, 0.12),
+        inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    animation: cardEnter 0.72s var(--ease-spring) both;
 }
 
 .container::before {
     content: "";
     position: absolute;
     inset: -1px;
-    border-radius: 29px;
+    border-radius: 31px;
     padding: 1px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 62, 108, 0.22), rgba(255, 154, 90, 0.22), rgba(255, 255, 255, 0.8));
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(255, 62, 108, 0.28), rgba(255, 154, 90, 0.24), rgba(255, 255, 255, 0.85));
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
+}
+
+/* Glossy Melting Drip Crown */
+.melt-crown {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    border-radius: 30px 30px 0 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.melt-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 6px 10px rgba(225, 29, 72, 0.24));
+    transform-origin: top center;
+    animation: crownMelt 6.5s ease-in-out infinite alternate;
+}
+
+@keyframes crownMelt {
+    0% { transform: scaleY(0.95); }
+    100% { transform: scaleY(1.08); }
+}
+
+.melt-drips {
+    position: absolute;
+    inset: 0;
+    filter: url(#goo-filter);
+    pointer-events: none;
+}
+
+.drip-drop {
+    position: absolute;
+    top: 12px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ff4d7d, #e11d48);
+    opacity: 0.9;
+    will-change: transform, opacity;
+}
+
+.drip-1 {
+    left: 20.5%;
+    width: 10px;
+    height: 10px;
+    animation: dripStretch 5.4s cubic-bezier(0.55, 0.06, 0.68, 0.19) infinite;
+}
+
+.drip-2 {
+    left: 40%;
+    width: 13px;
+    height: 13px;
+    animation: dripStretch 6.8s cubic-bezier(0.55, 0.06, 0.68, 0.19) 1.6s infinite;
+}
+
+.drip-3 {
+    left: 76.2%;
+    width: 10px;
+    height: 10px;
+    background: linear-gradient(180deg, #ff5d78, #ff8257);
+    animation: dripStretch 6.1s cubic-bezier(0.55, 0.06, 0.68, 0.19) 3.1s infinite;
+}
+
+@keyframes dripStretch {
+    0%, 28% {
+        transform: translateY(0) scale(0.85, 0.85);
+        opacity: 0;
+    }
+    40% {
+        opacity: 0.92;
+        transform: translateY(8px) scale(0.9, 1.35);
+    }
+    68% {
+        opacity: 0.9;
+        transform: translateY(28px) scale(0.75, 1.55);
+    }
+    86%, 100% {
+        opacity: 0;
+        transform: translateY(44px) scale(0.55, 0.9);
+    }
+}
+
+/* Romantic liquid tagline */
+.melt-tagline {
+    margin: 0 0 6px;
+    font-family: "Fraunces", Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    background: linear-gradient(90deg, #c9184a 0%, #ff4d7d 38%, #ff8c5a 68%, #c9184a 100%);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: liquidTextFlow 6s linear infinite;
+}
+
+@keyframes liquidTextFlow {
+    to { background-position: 220% center; }
 }
 
 @keyframes cardEnter {
@@ -238,19 +386,21 @@ body {
     white-space: nowrap;
 }
 
-/* Headings */
+/* Liquid transition between views */
 .view-animate {
-    animation: viewFadeIn 0.45s var(--ease-spring) both;
+    animation: viewFadeIn 0.52s var(--ease-spring) both;
 }
 
 @keyframes viewFadeIn {
     from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(14px) scale(0.975);
+        filter: blur(4px);
     }
     to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
+        filter: blur(0);
     }
 }
 
@@ -502,12 +652,12 @@ textarea {
     font-weight: 700;
 }
 
-/* Magnetic Button */
+/* Magnetic Liquid-Melt Button */
 .magnetic-wrap {
     position: relative;
     width: 100%;
     margin: -6px 0;
-    padding: 12px 0;
+    padding: 14px 0;
     display: flex;
     justify-content: center;
 }
@@ -524,58 +674,83 @@ textarea {
     width: 100%;
     padding: 16px 22px;
     border: none;
-    border-radius: 16px;
+    border-radius: 18px;
     cursor: pointer;
     font-family: inherit;
     font-size: 15.5px;
     font-weight: 800;
     letter-spacing: -0.01em;
     color: #ffffff;
-    background: linear-gradient(135deg, #ff3e6c 0%, #e11d48 55%, #ff6b4a 100%);
-    box-shadow:
-        0 14px 28px -10px rgba(225, 29, 72, 0.58),
-        0 4px 10px -2px rgba(225, 29, 72, 0.25),
-        inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    background: transparent;
     transform: translate3d(var(--tx), var(--ty), 0) scale(var(--scale));
-    transition: box-shadow 0.3s ease;
-    overflow: hidden;
+    overflow: visible;
     will-change: transform;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
 
 .magnetic-btn.is-returning {
-    transition: transform 0.6s var(--ease-bounce), box-shadow 0.3s ease;
+    transition: transform 0.65s var(--ease-bounce);
 }
 
-.magnetic-btn::before {
+/* Separate molten liquid layer so SVG distortion never blurs the button text */
+.magnetic-btn-liquid {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    background: linear-gradient(125deg, #ff3e6c 0%, #e11d48 45%, #ff6b4a 82%, #ff3e6c 100%);
+    background-size: 200% 200%;
+    animation: moltenShift 5s ease-in-out infinite alternate;
+    box-shadow:
+        0 16px 32px -10px rgba(225, 29, 72, 0.62),
+        0 5px 12px -2px rgba(225, 29, 72, 0.28),
+        inset 0 2px 2px rgba(255, 255, 255, 0.45),
+        inset 0 -3px 8px rgba(159, 18, 57, 0.3);
+    overflow: hidden;
+    transition: box-shadow 0.35s ease, border-radius 0.45s var(--ease-spring);
+    pointer-events: none;
+    z-index: 0;
+}
+
+@keyframes moltenShift {
+    0% { background-position: 0% 40%; }
+    100% { background-position: 100% 60%; }
+}
+
+.magnetic-melt.is-active .magnetic-btn-liquid,
+.magnetic-melt:hover .magnetic-btn-liquid {
+    filter: url(#btn-melt);
+    border-radius: 22px 17px 21px 16px / 18px 22px 16px 20px;
+}
+
+.magnetic-btn-liquid::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(160px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.38), transparent 65%);
+    background: radial-gradient(180px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.12) 38%, transparent 68%);
     opacity: 0;
     transition: opacity 0.28s ease;
     pointer-events: none;
 }
 
-.magnetic-btn::after {
+.magnetic-btn-liquid::after {
     content: "";
     position: absolute;
     top: 0;
     left: -120%;
     width: 60%;
     height: 100%;
-    background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.32) 50%, transparent 80%);
+    background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.38) 50%, transparent 80%);
     transform: skewX(-18deg);
     pointer-events: none;
 }
 
-.magnetic-btn:hover::before,
-.magnetic-btn.is-active::before {
+.magnetic-btn:hover .magnetic-btn-liquid::before,
+.magnetic-btn.is-active .magnetic-btn-liquid::before {
     opacity: 1;
 }
 
-.magnetic-btn:hover::after {
+.magnetic-btn:hover .magnetic-btn-liquid::after {
     animation: sheenSweep 0.9s var(--ease-spring);
 }
 
@@ -584,11 +759,12 @@ textarea {
     100% { left: 160%; }
 }
 
-.magnetic-btn:hover {
+.magnetic-btn:hover .magnetic-btn-liquid {
     box-shadow:
-        0 20px 38px -10px rgba(225, 29, 72, 0.68),
-        0 6px 14px -2px rgba(225, 29, 72, 0.32),
-        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        0 22px 42px -10px rgba(225, 29, 72, 0.72),
+        0 8px 16px -2px rgba(225, 29, 72, 0.35),
+        inset 0 2px 3px rgba(255, 255, 255, 0.56),
+        inset 0 -4px 10px rgba(159, 18, 57, 0.34);
 }
 
 .magnetic-btn:focus-visible {
@@ -596,9 +772,72 @@ textarea {
     outline-offset: 4px;
 }
 
+/* Gooey melting droplets that droop beneath the submit button on hover */
+.magnetic-btn-drips {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    bottom: -4px;
+    height: 22px;
+    filter: url(#goo-filter);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.btn-drip {
+    position: absolute;
+    top: -10px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #e11d48, #ff5d78);
+    opacity: 0;
+    transform: translateY(-6px) scale(0.7, 0.6);
+    transition: transform 0.6s var(--ease-bounce), opacity 0.35s ease;
+}
+
+.btn-drip-1 {
+    left: 16%;
+    width: 15px;
+    height: 15px;
+}
+
+.btn-drip-2 {
+    left: 52%;
+    width: 19px;
+    height: 19px;
+    transition-delay: 0.06s;
+}
+
+.btn-drip-3 {
+    left: 78%;
+    width: 13px;
+    height: 13px;
+    background: linear-gradient(180deg, #ff6b4a, #ff8c5a);
+    transition-delay: 0.12s;
+}
+
+.magnetic-melt:hover .btn-drip,
+.magnetic-melt.is-active .btn-drip {
+    opacity: 1;
+}
+
+.magnetic-melt:hover .btn-drip-1,
+.magnetic-melt.is-active .btn-drip-1 {
+    transform: translateY(10px) scale(0.85, 1.35);
+}
+
+.magnetic-melt:hover .btn-drip-2,
+.magnetic-melt.is-active .btn-drip-2 {
+    transform: translateY(14px) scale(0.92, 1.48);
+}
+
+.magnetic-melt:hover .btn-drip-3,
+.magnetic-melt.is-active .btn-drip-3 {
+    transform: translateY(8px) scale(0.8, 1.28);
+}
+
 .magnetic-btn-inner {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -606,6 +845,7 @@ textarea {
     transform: translate3d(var(--ix), var(--iy), 0);
     will-change: transform;
     pointer-events: none;
+    text-shadow: 0 1px 2px rgba(159, 18, 57, 0.28);
 }
 
 .magnetic-arrow {
@@ -955,12 +1195,21 @@ textarea {
     }
 
     .container {
-        padding: 22px 18px 20px;
-        border-radius: 24px;
+        padding: 38px 18px 20px;
+        border-radius: 26px;
     }
 
     .container::before {
-        border-radius: 25px;
+        border-radius: 27px;
+    }
+
+    .melt-crown {
+        height: 46px;
+        border-radius: 26px 26px 0 0;
+    }
+
+    .melt-tagline {
+        font-size: 14px;
     }
 
     h1 {
@@ -1001,10 +1250,13 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .orb, .pulse-dot::after, .spinner-ring, .spinner-emoji {
+    .orb, .pulse-dot::after, .spinner-ring, .spinner-emoji, .melt-svg, .drip-drop, .melt-tagline, .magnetic-btn-liquid {
         animation: none !important;
     }
-    .magnetic-btn, .magnetic-btn-inner, .severity-indicator, .container, .view-animate, .ticket-stamp {
+    .liquid-mesh, .magnetic-melt:hover .magnetic-btn-liquid, .magnetic-melt.is-active .magnetic-btn-liquid {
+        filter: none !important;
+    }
+    .magnetic-btn, .magnetic-btn-inner, .btn-drip, .severity-indicator, .container, .view-animate, .ticket-stamp {
         transition: none !important;
         animation: none !important;
     }

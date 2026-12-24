@@ -89,9 +89,12 @@ detailsInput.addEventListener('input', () => {
     }
 });
 
-// Magnetic Button Controller (smooth lerp + inner parallax + cursor spotlight)
+// Magnetic Liquid-Melt Button Controller (lerp + inner parallax + spotlight + SVG melt distortion)
 function setupMagneticButton(btn) {
     const inner = btn.querySelector('.magnetic-btn-inner');
+    const isMeltBtn = btn.classList.contains('magnetic-melt');
+    const meltDisp = isMeltBtn ? document.getElementById('btn-melt-disp') : null;
+    const meltTurb = isMeltBtn ? document.getElementById('btn-melt-turb') : null;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(pointer: fine)').matches;
 
@@ -113,6 +116,8 @@ function setupMagneticButton(btn) {
 
     let targetX = 0, targetY = 0;
     let currentX = 0, currentY = 0;
+    let targetMelt = 0, currentMelt = 0;
+    let meltPhase = 0;
     let rafId = null;
     let isHovering = false;
 
@@ -120,6 +125,8 @@ function setupMagneticButton(btn) {
         const ease = isHovering ? 0.16 : 0.12;
         currentX += (targetX - currentX) * ease;
         currentY += (targetY - currentY) * ease;
+        currentMelt += (targetMelt - currentMelt) * (isHovering ? 0.15 : 0.1);
+        meltPhase += 0.045;
 
         const ratioX = currentX / maxX;
         const ratioY = currentY / maxY;
@@ -131,15 +138,32 @@ function setupMagneticButton(btn) {
             btn.style.setProperty('--iy', `${(ratioY * maxInnerY).toFixed(2)}px`);
         }
 
-        if (Math.abs(targetX - currentX) > 0.08 || Math.abs(targetY - currentY) > 0.08 || isHovering) {
+        if (meltDisp) {
+            meltDisp.setAttribute('scale', currentMelt < 0.05 ? '0' : currentMelt.toFixed(2));
+        }
+        if (meltTurb && currentMelt > 0.2) {
+            const fx = (0.02 + Math.sin(meltPhase) * 0.006).toFixed(4);
+            const fy = (0.042 + Math.cos(meltPhase * 0.8) * 0.01).toFixed(4);
+            meltTurb.setAttribute('baseFrequency', `${fx} ${fy}`);
+        }
+
+        const stillMoving =
+            Math.abs(targetX - currentX) > 0.08 ||
+            Math.abs(targetY - currentY) > 0.08 ||
+            Math.abs(targetMelt - currentMelt) > 0.08 ||
+            isHovering;
+
+        if (stillMoving) {
             rafId = requestAnimationFrame(animate);
         } else {
             currentX = 0;
             currentY = 0;
+            currentMelt = 0;
             btn.style.setProperty('--tx', '0px');
             btn.style.setProperty('--ty', '0px');
             btn.style.setProperty('--ix', '0px');
             btn.style.setProperty('--iy', '0px');
+            if (meltDisp) meltDisp.setAttribute('scale', '0');
             rafId = null;
         }
     }
@@ -155,6 +179,7 @@ function setupMagneticButton(btn) {
         // Normalized pull capped inside [-1, 1]
         const normX = Math.max(-1, Math.min(1, relX / (rect.width * 0.6)));
         const normY = Math.max(-1, Math.min(1, relY / (rect.height * 1.4)));
+        const pullMag = Math.min(1, Math.hypot(normX, normY));
 
         isHovering = true;
         btn.classList.remove('is-returning');
@@ -162,6 +187,7 @@ function setupMagneticButton(btn) {
 
         targetX = normX * maxX;
         targetY = normY * maxY;
+        targetMelt = 5 + pullMag * 9;
 
         const localX = ((e.clientX - rect.left) / rect.width) * 100;
         const localY = ((e.clientY - rect.top) / rect.height) * 100;
@@ -175,6 +201,7 @@ function setupMagneticButton(btn) {
         isHovering = false;
         targetX = 0;
         targetY = 0;
+        targetMelt = 0;
         btn.classList.remove('is-active');
         btn.classList.add('is-returning');
         btn.style.setProperty('--scale', '1');
@@ -183,6 +210,169 @@ function setupMagneticButton(btn) {
 }
 
 document.querySelectorAll('[data-magnetic]').forEach(setupMagneticButton);
+
+// Gentle organic liquid distortion breathing on backdrop SVG turbulence
+function initLiquidFilters() {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    const bgTurb = document.getElementById('liquid-bg-turb');
+    if (prefersReduced || !finePointer || !bgTurb) return;
+
+    let t = 0;
+    let rafId = null;
+
+    function tick() {
+        if (!document.hidden) {
+            t += 0.008;
+            const fx = (0.011 + Math.sin(t) * 0.0028).toFixed(4);
+            const fy = (0.018 + Math.cos(t * 0.72) * 0.0038).toFixed(4);
+            bgTurb.setAttribute('baseFrequency', `${fx} ${fy}`);
+        }
+        rafId = requestAnimationFrame(tick);
+    }
+
+    rafId = requestAnimationFrame(tick);
+    window.addEventListener('beforeunload', () => cancelAnimationFrame(rafId));
+}
+
+// Liquid Canvas: drifting molten droplets + interactive cursor/touch ripple trails
+function initLiquidCanvas() {
+    const canvas = document.getElementById('liquid-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    const pointer = { x: 0.5, y: 0.45, active: false, lastSpawn: 0 };
+    const ripples = [];
+
+    const blobs = [
+        { x: 0.22, y: 0.25, r: 0.22, vx: 0.00018, vy: 0.00012, color: 'rgba(255, 77, 125, 0.20)' },
+        { x: 0.78, y: 0.22, r: 0.19, vx: -0.00015, vy: 0.00016, color: 'rgba(255, 148, 102, 0.20)' },
+        { x: 0.68, y: 0.78, r: 0.24, vx: -0.00012, vy: -0.00014, color: 'rgba(255, 117, 151, 0.18)' },
+        { x: 0.28, y: 0.74, r: 0.18, vx: 0.00014, vy: -0.00015, color: 'rgba(216, 162, 255, 0.17)' }
+    ];
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnRipple(x, y, maxRadius = 110, strength = 1) {
+        if (ripples.length > 26) ripples.shift();
+        ripples.push({
+            x,
+            y,
+            r: 8,
+            maxR: maxRadius,
+            alpha: 0.34 * strength,
+            hue: Math.random() > 0.4 ? '255, 62, 108' : '255, 140, 90'
+        });
+    }
+
+    function drawFrame() {
+        ctx.clearRect(0, 0, width, height);
+        const minSide = Math.min(width, height);
+
+        // Soft molten drifting blobs pulled gently toward cursor/touch
+        for (const b of blobs) {
+            if (!prefersReduced) {
+                b.x += b.vx;
+                b.y += b.vy;
+                if (b.x < 0.08 || b.x > 0.92) b.vx *= -1;
+                if (b.y < 0.08 || b.y > 0.92) b.vy *= -1;
+
+                if (pointer.active) {
+                    const dx = pointer.x - b.x;
+                    const dy = pointer.y - b.y;
+                    b.x += dx * 0.0009;
+                    b.y += dy * 0.0009;
+                }
+            }
+
+            const cx = b.x * width;
+            const cy = b.y * height;
+            const rad = b.r * minSide * 1.15;
+            const grad = ctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+            grad.addColorStop(0, b.color);
+            grad.addColorStop(0.65, b.color.replace(/[\d.]+\)$/, '0.07)'));
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Expanding glossy liquid ripples from cursor/touch
+        for (let i = ripples.length - 1; i >= 0; i--) {
+            const rp = ripples[i];
+            rp.r += (rp.maxR - rp.r) * 0.055 + 0.6;
+            rp.alpha *= 0.955;
+
+            if (rp.alpha < 0.012 || rp.r >= rp.maxR) {
+                ripples.splice(i, 1);
+                continue;
+            }
+
+            const grad = ctx.createRadialGradient(rp.x, rp.y, rp.r * 0.45, rp.x, rp.y, rp.r);
+            grad.addColorStop(0, `rgba(${rp.hue}, 0)`);
+            grad.addColorStop(0.75, `rgba(${rp.hue}, ${(rp.alpha * 0.55).toFixed(3)})`);
+            grad.addColorStop(0.92, `rgba(255, 255, 255, ${(rp.alpha * 0.65).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${rp.hue}, 0)`);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    if (prefersReduced) {
+        drawFrame();
+        return;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+        pointer.x = e.clientX / width;
+        pointer.y = e.clientY / height;
+        pointer.active = true;
+
+        const now = performance.now();
+        if (now - pointer.lastSpawn > 90) {
+            pointer.lastSpawn = now;
+            spawnRipple(e.clientX, e.clientY, e.pointerType === 'touch' ? 95 : 120, e.pointerType === 'touch' ? 0.9 : 0.75);
+        }
+    }, { passive: true });
+
+    window.addEventListener('pointerdown', (e) => {
+        pointer.x = e.clientX / width;
+        pointer.y = e.clientY / height;
+        pointer.active = true;
+        spawnRipple(e.clientX, e.clientY, 155, 1.15);
+    }, { passive: true });
+
+    document.addEventListener('pointerleave', () => {
+        pointer.active = false;
+    });
+
+    function loop() {
+        if (!document.hidden) drawFrame();
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+}
+
+initLiquidFilters();
+initLiquidCanvas();
 
 // Confetti burst on ticket creation
 function launchConfetti() {
