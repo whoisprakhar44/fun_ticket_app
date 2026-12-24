@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Official Grievance & Support Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="bg-scene" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+        <div class="bg-grid"></div>
+    </div>
+
+    <div id="confetti-layer" aria-hidden="true"></div>
+
+    <main class="page-wrap">
+        <div class="container">
+            <div class="status-bar">
+                <span class="status-live">
+                    <span class="pulse-dot"></span>
+                    24/7 VIP Desk
+                </span>
+                <span class="queue-chip" id="queue-chip">SLA: ASAP</span>
+            </div>
+
+            <!-- Step 1: The Form -->
+            <section id="form-view" class="view-animate">
+                <h1>Raise an <span class="gradient-text">Issue Ticket</span></h1>
+                <p class="subtitle">Took too long to reply? Forgot a detail? Said something questionable? Log it officially for immediate damage control.</p>
+
+                <form id="ticket-form">
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="name">VIP Name</label>
+                            <span class="label-hint">That's you</span>
+                        </div>
+                        <input type="text" id="name" placeholder="Enter your name..." autocomplete="name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="category">Issue Category</label>
+                        </div>
+                        <div class="input-shell select-wrap">
+                            <select id="category" required>
+                                <option value="Slow Reply Time">🐢 Slow Reply Time (Unacceptable)</option>
+                                <option value="Being Annoying">🙄 Being Slightly Annoying</option>
+                                <option value="Bad Joke">🤡 Told a Terribly Bad Joke</option>
+                                <option value="Forgot Something">🧠 Forgot Something Important</option>
+                                <option value="Missing Attention">🥺 Insufficient Attention / Compliments</option>
+                                <option value="General Complaint">🔥 Just Mad at Me for Fun</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label id="urgency-label">Urgency Level</label>
+                            <span class="label-hint" id="urgency-hint">Priority review</span>
+                        </div>
+                        <div class="severity-options" id="severity-group" data-index="1" role="radiogroup" aria-labelledby="urgency-label">
+                            <div class="severity-indicator" aria-hidden="true"></div>
+                            <button type="button" class="severity-btn" data-index="0" data-val="Low (Mild Eye-Roll)" role="radio" aria-checked="false">
+                                <span class="sev-emoji">🙄</span>
+                                <span class="sev-title">Mild</span>
+                            </button>
+                            <button type="button" class="severity-btn active" data-index="1" data-val="High (Need Apologies)" role="radio" aria-checked="true">
+                                <span class="sev-emoji">⚠️</span>
+                                <span class="sev-title">High</span>
+                            </button>
+                            <button type="button" class="severity-btn" data-index="2" data-val="Critical (Send Snacks)" role="radio" aria-checked="false">
+                                <span class="sev-emoji">🚨</span>
+                                <span class="sev-title">Critical</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="details">Describe the Incident</label>
+                        </div>
+                        <textarea id="details" maxlength="400" placeholder="Spill the tea... what did I do wrong this time?" required></textarea>
+                        <div class="textarea-meta">
+                            <span id="mood-hint">Honesty is encouraged.</span>
+                            <span class="char-count"><span id="char-count">0</span>/400</span>
+                        </div>
+                    </div>
+
+                    <div class="perk-banner" id="perk-banner">
+                        <span class="perk-icon" id="perk-icon">☕</span>
+                        <span class="perk-text">Est. compensation: <strong id="perk-text">Apology + Coffee/Ice Cream</strong></span>
+                    </div>
+
+                    <input type="text" id="website" name="website" autocomplete="off" tabindex="-1" class="hp-field" aria-hidden="true">
+
+                    <div class="magnetic-wrap" data-magnetic-zone>
+                        <button type="submit" class="magnetic-btn" id="submit-btn" data-magnetic>
+                            <span class="magnetic-btn-inner">
+                                <span>Submit Official Ticket</span>
+                                <span class="magnetic-arrow" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M5 12h14"></path>
+                                        <path d="m13 5 7 7-7 7"></path>
+                                    </svg>
+                                </span>
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Step 2: Fake Processing -->
+            <section id="loading-view" class="hidden center-text loading-box">
+                <div class="spinner-stage">
+                    <div class="spinner-ring"></div>
+                    <span class="spinner-emoji">🎫</span>
+                </div>
+                <h1 style="font-size: 22px; margin-bottom: 6px;">Reviewing your complaint…</h1>
+                <p class="subtitle" id="loading-text" style="margin-bottom: 4px;">Assigning blame to me immediately…</p>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+            </section>
+
+            <!-- Step 3: Confirmation Ticket -->
+            <section id="success-view" class="hidden center-text">
+                <h1 style="font-size: 25px;">We hear you! <span class="gradient-text">Logged.</span></h1>
+                <p class="subtitle" style="margin-bottom: 10px;">Escalated straight to the top of my priority list. Damage control is officially underway.</p>
+                <div class="delivery-pill hidden" id="delivery-status" role="status" aria-live="polite"></div>
+
+                <div class="ticket-card">
+                    <div class="ticket-top">
+                        <div>
+                            <div class="ticket-id-label">Official Ticket ID</div>
+                            <div class="ticket-id" id="out-id">VIP-0000</div>
+                        </div>
+                        <div class="ticket-stamp">Logged</div>
+                    </div>
+                    <div class="ticket-perforation" aria-hidden="true"></div>
+                    <div class="ticket-body">
+                        <div class="ticket-grid">
+                            <div>
+                                <div class="ticket-field-label">Filed By</div>
+                                <div class="ticket-detail" id="out-name"></div>
+                            </div>
+                            <div>
+                                <div class="ticket-field-label">Logged At</div>
+                                <div class="ticket-detail" id="out-time"></div>
+                            </div>
+                            <div>
+                                <div class="ticket-field-label">Category</div>
+                                <div class="ticket-detail" id="out-cat"></div>
+                            </div>
+                            <div>
+                                <div class="ticket-field-label">Urgency</div>
+                                <div class="ticket-detail" id="out-sev"></div>
+                            </div>
+                        </div>
+                        <div class="ticket-issue-box">
+                            <div class="ticket-field-label">Incident Report</div>
+                            <div class="ticket-detail" id="out-details"></div>
+                        </div>
+                        <div class="ticket-perk-row">
+                            <span id="out-perk-icon">☕</span>
+                            <span id="out-perk">1x Sincere Apology + Coffee/Ice Cream</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-stack">
+                    <div class="action-row" id="action-row">
+                        <div class="magnetic-wrap" data-magnetic-zone style="margin: 0; padding: 4px 0;">
+                            <button type="button" class="magnetic-btn" id="copy-btn" data-magnetic>
+                                <span class="magnetic-btn-inner">
+                                    <span id="copy-btn-text">📋 Copy Ticket to Send Me</span>
+                                </span>
+                            </button>
+                        </div>
+                        <button type="button" class="icon-share-btn hidden" id="share-btn" aria-label="Share ticket">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="18" cy="5" r="3"></circle>
+                                <circle cx="6" cy="12" r="3"></circle>
+                                <circle cx="18" cy="19" r="3"></circle>
+                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                            </svg>
+                            <span>Share</span>
+                        </button>
+                    </div>
+                    <button type="button" class="text-link-btn" id="reset-btn">← Raise another issue</button>
+                </div>
+            </section>
+        </div>
+
+        <div class="footer-note">
+            <span>Powered by Trying My Best™</span>
+            <span>•</span>
+            <span>No tickets ignored</span>
+        </div>
+    </main>
+
+    <script src="script.js" defer></script>
+</body>
+</html>
