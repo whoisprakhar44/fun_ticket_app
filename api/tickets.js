@@ -95,9 +95,18 @@ module.exports = async function handler(req, res) {
             return res.status(502).json({ ok: false, error: 'Could not load ticket history' });
         }
 
+        let userCount = null;
+        if (session.role === 'admin') {
+            const usersRes = await supabaseRequest('users?select=id&limit=1000');
+            if (usersRes.ok && Array.isArray(usersRes.data)) {
+                userCount = usersRes.data.length;
+            }
+        }
+
         return res.status(200).json({
             ok: true,
             role: session.role || 'vip',
+            userCount,
             tickets: Array.isArray(result.data) ? result.data : []
         });
     }

@@ -480,6 +480,7 @@ function applyAuthenticatedState(user) {
     } else {
         navTabs.classList.add('hidden');
         accountChip.classList.add('hidden');
+        document.getElementById('admin-stats').classList.add('hidden');
         cachedTickets = [];
         updateOpenBadge([]);
         switchView('auth-view');
@@ -754,6 +755,18 @@ async function loadHistory(showLoadingState = true) {
         if (res.ok && data && data.ok) {
             cachedTickets = data.tickets || [];
             updateOpenBadge(cachedTickets);
+            const adminStatsEl = document.getElementById('admin-stats');
+            if (currentUser && currentUser.role === 'admin') {
+                adminStatsEl.classList.remove('hidden');
+                document.getElementById('stat-users').textContent =
+                    typeof data.userCount === 'number' ? String(data.userCount) : '—';
+                document.getElementById('stat-total').textContent = String(cachedTickets.length);
+                document.getElementById('stat-open').textContent = String(
+                    cachedTickets.filter(t => t.status !== 'resolved').length
+                );
+            } else {
+                adminStatsEl.classList.add('hidden');
+            }
             renderHistoryList();
         }
     } catch {

@@ -359,6 +359,21 @@
                     <button type="button" class="refresh-btn" id="refresh-history-btn" aria-label="Refresh tickets">↻</button>
                 </div>
 
+                <div class="admin-stats hidden" id="admin-stats" aria-label="Admin summary">
+                    <div class="stat-card">
+                        <span class="stat-value" id="stat-users">0</span>
+                        <span class="stat-label">Accounts</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="stat-total">0</span>
+                        <span class="stat-label">Tickets</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="stat-open">0</span>
+                        <span class="stat-label">Pending</span>
+                    </div>
+                </div>
+
                 <div class="filter-pills" id="history-filters" role="group" aria-label="Filter tickets by status">
                     <button type="button" class="filter-pill active" data-status="all">All</button>
                     <button type="button" class="filter-pill" data-status="open">Open</button>
