@@ -1177,6 +1177,390 @@ textarea {
     border-color: rgba(245, 158, 11, 0.32);
 }
 
+/* Status bar right + account chip */
+.status-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.account-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--border-strong);
+    padding: 4px 6px 4px 10px;
+    border-radius: 999px;
+}
+
+.signout-btn {
+    border: none;
+    background: rgba(255, 62, 108, 0.1);
+    color: var(--primary-dark);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    touch-action: manipulation;
+}
+
+.signout-btn:hover {
+    background: rgba(255, 62, 108, 0.18);
+}
+
+/* Top Navigation Tabs */
+.nav-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 5px;
+    margin-bottom: 20px;
+    background: #f4ecf0;
+    border: 1px solid rgba(31, 27, 36, 0.06);
+    border-radius: 16px;
+}
+
+.nav-tab {
+    border: none;
+    background: transparent;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.nav-tab.active {
+    background: #ffffff;
+    color: var(--text);
+    box-shadow: 0 4px 12px -4px rgba(201, 24, 74, 0.22);
+}
+
+.nav-badge {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: var(--primary);
+    color: #ffffff;
+    padding: 2px 6px;
+    border-radius: 999px;
+    line-height: 1.2;
+}
+
+/* Auth View */
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    margin-bottom: 18px;
+    background: #f4ecf0;
+    border-radius: 14px;
+}
+
+.auth-tab {
+    border: none;
+    background: transparent;
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+    touch-action: manipulation;
+}
+
+.auth-tab.active {
+    background: #ffffff;
+    color: var(--primary-dark);
+    box-shadow: 0 3px 10px -4px rgba(201, 24, 74, 0.24);
+}
+
+.auth-error {
+    margin: -4px 0 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(225, 29, 72, 0.09);
+    border: 1px solid rgba(225, 29, 72, 0.25);
+    color: var(--primary-dark);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.success-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* History & Ticket Tracking */
+.history-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.refresh-btn {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.25s, border-color 0.2s, color 0.2s;
+    touch-action: manipulation;
+}
+
+.refresh-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary-dark);
+}
+
+.refresh-btn.spinning {
+    transform: rotate(360deg);
+}
+
+.filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.filter-pill {
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s;
+    touch-action: manipulation;
+}
+
+.filter-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
+.history-list {
+    display: grid;
+    gap: 12px;
+    max-height: 430px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.history-empty {
+    text-align: center;
+    padding: 28px 16px;
+    border-radius: 18px;
+    border: 1.5px dashed rgba(255, 62, 108, 0.24);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.history-card {
+    background: rgba(255, 255, 255, 0.9);
+    border: 1.5px solid rgba(255, 62, 108, 0.16);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: 0 10px 24px -16px rgba(201, 24, 74, 0.25);
+}
+
+.history-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.history-code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary-dark);
+}
+
+.history-date {
+    font-size: 11px;
+    color: var(--text-subtle);
+    font-weight: 600;
+}
+
+.status-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.status-open {
+    color: #be123c;
+    background: rgba(255, 62, 108, 0.12);
+}
+
+.status-in_progress {
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.15);
+}
+
+.status-resolved {
+    color: #15803d;
+    background: rgba(34, 197, 94, 0.15);
+}
+
+/* 3-Step Ticket Progress Stepper */
+.progress-stepper {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 10px 0 12px;
+}
+
+.step-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-subtle);
+}
+
+.step-bar {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(31, 27, 36, 0.08);
+    transition: background-color 0.25s;
+}
+
+.step-node.done {
+    color: var(--primary-dark);
+}
+
+.step-node.done .step-bar {
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+.step-node.resolved-done {
+    color: #15803d;
+}
+
+.step-node.resolved-done .step-bar {
+    background: #22c55e;
+}
+
+.history-meta {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.history-details {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    margin-bottom: 8px;
+}
+
+.history-perk {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--primary-dark);
+}
+
+.admin-note-box {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(34, 197, 94, 0.09);
+    border: 1px solid rgba(34, 197, 94, 0.24);
+    font-size: 12.5px;
+    color: #14532d;
+    line-height: 1.45;
+}
+
+/* Inline Admin Controls */
+.admin-controls {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(31, 27, 36, 0.1);
+    display: grid;
+    gap: 8px;
+}
+
+.admin-controls-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+}
+
+.admin-select,
+.admin-note-input {
+    padding: 8px 10px;
+    font-size: 16px;
+    border-radius: 10px;
+}
+
+.admin-save-btn {
+    border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 14px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.admin-save-btn:hover {
+    background: var(--primary-dark);
+}
+
 .footer-note {
     display: flex;
     align-items: center;

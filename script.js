@@ -410,9 +410,15 @@ function launchConfetti() {
     }
 }
 
+let currentUser = null;
+let authMode = 'signin';
+let historyFilter = 'all';
+let cachedTickets = [];
+
 function switchView(showId) {
-    ['form-view', 'loading-view', 'success-view'].forEach(id => {
+    ['boot-view', 'auth-view', 'form-view', 'loading-view', 'success-view', 'history-view'].forEach(id => {
         const el = document.getElementById(id);
+        if (!el) return;
         if (id === showId) {
             el.classList.remove('hidden', 'view-animate');
             void el.offsetWidth;
@@ -422,6 +428,356 @@ function switchView(showId) {
         }
     });
 }
+
+function setActiveNav(tabName) {
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+    });
+}
+
+function updateOpenBadge(tickets) {
+    const badge = document.getElementById('open-count-badge');
+    const openCount = (tickets || []).filter(t => t.status !== 'resolved').length;
+    if (openCount > 0) {
+        badge.textContent = String(openCount);
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+function applyAuthenticatedState(user) {
+    currentUser = user;
+    const navTabs = document.getElementById('nav-tabs');
+    const accountChip = document.getElementById('account-chip');
+    const accountUser = document.getElementById('account-username');
+    const nameInput = document.getElementById('name');
+    const tabHistoryLabel = document.getElementById('tab-history-label');
+    const historyTitle = document.getElementById('history-title');
+    const historySubtitle = document.getElementById('history-subtitle');
+
+    if (user) {
+        navTabs.classList.remove('hidden');
+        accountChip.classList.remove('hidden');
+        accountUser.textContent = user.role === 'admin' ? `@${user.username} • Admin` : `@${user.username}`;
+        if (nameInput && !nameInput.value.trim()) {
+            nameInput.value = user.displayName || user.username;
+        }
+        if (user.role === 'admin') {
+            tabHistoryLabel.textContent = 'All Tickets';
+            historyTitle.innerHTML = 'All <span class="gradient-text">Tickets</span>';
+            historySubtitle.textContent = 'Update ticket status and leave a note in real time.';
+        } else {
+            tabHistoryLabel.textContent = 'My History';
+            historyTitle.innerHTML = 'Ticket <span class="gradient-text">History</span>';
+            historySubtitle.textContent = 'Track status updates and apologies in real time.';
+        }
+        setActiveNav('form');
+        switchView('form-view');
+        loadHistory(false);
+    } else {
+        navTabs.classList.add('hidden');
+        accountChip.classList.add('hidden');
+        cachedTickets = [];
+        updateOpenBadge([]);
+        switchView('auth-view');
+    }
+}
+
+function setAuthMode(mode) {
+    authMode = mode;
+    const isSignup = mode === 'signup';
+    document.getElementById('auth-tab-signin').classList.toggle('active', !isSignup);
+    document.getElementById('auth-tab-signup').classList.toggle('active', isSignup);
+    document.getElementById('auth-tab-signin').setAttribute('aria-selected', String(!isSignup));
+    document.getElementById('auth-tab-signup').setAttribute('aria-selected', String(isSignup));
+    document.getElementById('auth-display-group').classList.toggle('hidden', !isSignup);
+    document.getElementById('auth-password').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+    document.getElementById('auth-submit-text').textContent = isSignup ? 'Create Account' : 'Sign In';
+    document.getElementById('auth-error').classList.add('hidden');
+}
+
+document.getElementById('auth-tab-signin').addEventListener('click', () => setAuthMode('signin'));
+document.getElementById('auth-tab-signup').addEventListener('click', () => setAuthMode('signup'));
+
+document.getElementById('auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('auth-error');
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const labelEl = document.getElementById('auth-submit-text');
+
+    errorEl.classList.add('hidden');
+    submitBtn.disabled = true;
+    const prevLabel = labelEl.textContent;
+    labelEl.textContent = authMode === 'signup' ? 'Creating account…' : 'Signing in…';
+
+    try {
+        const response = await fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: authMode,
+                username: document.getElementById('auth-username').value.trim(),
+                displayName: document.getElementById('auth-display-name').value.trim(),
+                password: document.getElementById('auth-password').value
+            })
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data || !data.ok || !data.user) {
+            errorEl.textContent = (data && data.error) || 'Could not sign in. Please try again.';
+            errorEl.classList.remove('hidden');
+            return;
+        }
+        document.getElementById('auth-form').reset();
+        setAuthMode('signin');
+        applyAuthenticatedState(data.user);
+    } catch {
+        errorEl.textContent = 'Network error. Please check your connection.';
+        errorEl.classList.remove('hidden');
+    } finally {
+        submitBtn.disabled = false;
+        if (!currentUser) labelEl.textContent = prevLabel;
+    }
+});
+
+document.getElementById('signout-btn').addEventListener('click', async () => {
+    try {
+        await fetch('/api/auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'signout' })
+        });
+    } catch {
+        // Ignore network errors on signout and clear UI state
+    }
+    document.getElementById('ticket-form').reset();
+    applyAuthenticatedState(null);
+});
+
+document.getElementById('tab-form').addEventListener('click', () => {
+    setActiveNav('form');
+    switchView('form-view');
+});
+
+document.getElementById('tab-history').addEventListener('click', () => {
+    setActiveNav('history');
+    switchView('history-view');
+    loadHistory(true);
+});
+
+document.getElementById('view-history-btn').addEventListener('click', () => {
+    setActiveNav('history');
+    switchView('history-view');
+    loadHistory(true);
+});
+
+document.getElementById('refresh-history-btn').addEventListener('click', () => {
+    const btn = document.getElementById('refresh-history-btn');
+    btn.classList.add('spinning');
+    setTimeout(() => btn.classList.remove('spinning'), 400);
+    loadHistory(true);
+});
+
+document.querySelectorAll('.filter-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+        historyFilter = pill.getAttribute('data-status') || 'all';
+        document.querySelectorAll('.filter-pill').forEach(p => {
+            p.classList.toggle('active', p === pill);
+        });
+        renderHistoryList();
+    });
+});
+
+function formatTicketDate(iso) {
+    if (!iso) return '';
+    try {
+        return new Date(iso).toLocaleString([], {
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit'
+        });
+    } catch {
+        return '';
+    }
+}
+
+function statusLabel(status) {
+    if (status === 'in_progress') return 'Reviewing';
+    if (status === 'resolved') return 'Resolved';
+    return 'Open';
+}
+
+function createEl(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+}
+
+function renderHistoryList() {
+    const listEl = document.getElementById('history-list');
+    listEl.textContent = '';
+
+    const filtered = historyFilter === 'all'
+        ? cachedTickets
+        : cachedTickets.filter(t => t.status === historyFilter);
+
+    if (filtered.length === 0) {
+        const emptyMsg = historyFilter === 'all'
+            ? 'No tickets yet! Raise your first ticket and it will appear here.'
+            : `No ${statusLabel(historyFilter).toLowerCase()} tickets right now.`;
+        listEl.appendChild(createEl('div', 'history-empty', emptyMsg));
+        return;
+    }
+
+    filtered.forEach(ticket => {
+        const card = createEl('article', 'history-card');
+
+        const top = createEl('div', 'history-card-top');
+        const left = createEl('div');
+        left.appendChild(createEl('div', 'history-code', ticket.ticket_code));
+        left.appendChild(createEl('div', 'history-date', formatTicketDate(ticket.created_at)));
+        top.appendChild(left);
+        top.appendChild(createEl('span', `status-badge status-${ticket.status}`, statusLabel(ticket.status)));
+        card.appendChild(top);
+
+        // 3-step tracker: Logged -> Reviewing -> Resolved
+        const stepper = createEl('div', 'progress-stepper');
+        const steps = [
+            { label: 'Logged', done: true, resolved: ticket.status === 'resolved' },
+            { label: 'Reviewing', done: ticket.status === 'in_progress' || ticket.status === 'resolved', resolved: ticket.status === 'resolved' },
+            { label: 'Resolved', done: ticket.status === 'resolved', resolved: ticket.status === 'resolved' }
+        ];
+        steps.forEach(s => {
+            const nodeClass = s.resolved ? 'step-node resolved-done' : (s.done ? 'step-node done' : 'step-node');
+            const node = createEl('div', nodeClass);
+            node.appendChild(createEl('div', 'step-bar'));
+            node.appendChild(createEl('span', '', s.label));
+            stepper.appendChild(node);
+        });
+        card.appendChild(stepper);
+
+        const metaLine = `${ticket.name} • ${ticket.category} • ${ticket.severity}`;
+        card.appendChild(createEl('div', 'history-meta', metaLine));
+        card.appendChild(createEl('div', 'history-details', ticket.details));
+        card.appendChild(createEl('div', 'history-perk', `🎁 ${ticket.compensation}`));
+
+        if (ticket.admin_note) {
+            card.appendChild(createEl('div', 'admin-note-box', `💬 Support note: ${ticket.admin_note}`));
+        }
+
+        if (currentUser && currentUser.role === 'admin') {
+            const controls = createEl('div', 'admin-controls');
+            const row = createEl('div', 'admin-controls-row');
+
+            const select = createEl('select', 'admin-select');
+            [
+                { val: 'open', label: 'Open' },
+                { val: 'in_progress', label: 'Reviewing' },
+                { val: 'resolved', label: 'Resolved' }
+            ].forEach(opt => {
+                const option = createEl('option', '', opt.label);
+                option.value = opt.val;
+                if (ticket.status === opt.val) option.selected = true;
+                select.appendChild(option);
+            });
+
+            const saveBtn = createEl('button', 'admin-save-btn', 'Save');
+            saveBtn.type = 'button';
+
+            const noteInput = createEl('input', 'admin-note-input');
+            noteInput.type = 'text';
+            noteInput.maxLength = 400;
+            noteInput.placeholder = 'Optional reply note (e.g. Bringing iced coffee!)';
+            noteInput.value = ticket.admin_note || '';
+
+            saveBtn.addEventListener('click', async () => {
+                saveBtn.disabled = true;
+                saveBtn.textContent = 'Saving…';
+                try {
+                    const res = await fetch('/api/tickets', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: ticket.id,
+                            status: select.value,
+                            adminNote: noteInput.value
+                        })
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data && data.ok && data.ticket) {
+                        const idx = cachedTickets.findIndex(t => t.id === ticket.id);
+                        if (idx !== -1) cachedTickets[idx] = data.ticket;
+                        updateOpenBadge(cachedTickets);
+                        renderHistoryList();
+                    } else {
+                        saveBtn.textContent = 'Retry';
+                        saveBtn.disabled = false;
+                    }
+                } catch {
+                    saveBtn.textContent = 'Retry';
+                    saveBtn.disabled = false;
+                }
+            });
+
+            row.appendChild(select);
+            row.appendChild(saveBtn);
+            controls.appendChild(row);
+            controls.appendChild(noteInput);
+            card.appendChild(controls);
+        }
+
+        listEl.appendChild(card);
+    });
+}
+
+async function loadHistory(showLoadingState = true) {
+    if (!currentUser || window.location.protocol === 'file:') return;
+    const listEl = document.getElementById('history-list');
+    if (showLoadingState && cachedTickets.length === 0) {
+        listEl.textContent = '';
+        listEl.appendChild(createEl('div', 'history-empty', 'Loading your tickets…'));
+    }
+    try {
+        const res = await fetch('/api/tickets');
+        if (res.status === 401) {
+            applyAuthenticatedState(null);
+            return;
+        }
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok) {
+            cachedTickets = data.tickets || [];
+            updateOpenBadge(cachedTickets);
+            renderHistoryList();
+        }
+    } catch {
+        if (showLoadingState) {
+            listEl.textContent = '';
+            listEl.appendChild(createEl('div', 'history-empty', 'Could not load history right now. Tap ↻ to retry.'));
+        }
+    }
+}
+
+async function initAuth() {
+    if (window.location.protocol === 'file:') {
+        applyAuthenticatedState(null);
+        return;
+    }
+    try {
+        const res = await fetch('/api/auth');
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.authenticated && data.user) {
+            applyAuthenticatedState(data.user);
+            return;
+        }
+    } catch {
+        // Fallback to auth view
+    }
+    applyAuthenticatedState(null);
+}
+
+initAuth();
 
 // Form submission flow
 let isSubmitting = false;
@@ -445,6 +801,9 @@ async function submitTicketToApi(payload) {
             body: JSON.stringify(payload)
         });
         const data = await response.json().catch(() => null);
+        if (response.status === 401) {
+            return { ok: false, reason: 'unauthorized' };
+        }
         if (!response.ok || !data || !data.ok) {
             return { ok: false, reason: 'server_error' };
         }
@@ -499,6 +858,16 @@ document.getElementById('ticket-form').addEventListener('submit', async function
     stepTimers.forEach(clearTimeout);
     progressFill.style.width = '100%';
 
+    if (result && result.reason === 'unauthorized') {
+        isSubmitting = false;
+        submitBtn.disabled = false;
+        applyAuthenticatedState(null);
+        const errorEl = document.getElementById('auth-error');
+        errorEl.textContent = 'Your session expired — please sign in again.';
+        errorEl.classList.remove('hidden');
+        return;
+    }
+
     const ticketNum = result && result.ok && result.id ? result.id : fallbackTicketNum;
     const timeStr = result && result.ok && result.time ? result.time : fallbackTimeStr;
     const perkValue = result && result.ok && result.compensation ? result.compensation : meta.perk;
@@ -532,6 +901,9 @@ document.getElementById('ticket-form').addEventListener('submit', async function
     submitBtn.disabled = false;
     switchView('success-view');
     launchConfetti();
+    if (result && result.ok && result.stored) {
+        loadHistory(false);
+    }
 });
 
 function showCopyStatus(message) {
@@ -587,6 +959,9 @@ shareBtn.addEventListener('click', () => {
 
 document.getElementById('reset-btn').addEventListener('click', () => {
     document.getElementById('ticket-form').reset();
+    if (currentUser) {
+        document.getElementById('name').value = currentUser.displayName || currentUser.username;
+    }
     isSubmitting = false;
     document.getElementById('submit-btn').disabled = false;
     charCount.textContent = '0';
@@ -594,5 +969,6 @@ document.getElementById('reset-btn').addEventListener('click', () => {
     applySeverity("High (Need Apologies)", false);
     document.getElementById('progress-fill').style.width = '0%';
     document.getElementById('delivery-status').classList.add('hidden');
+    setActiveNav('form');
     switchView('form-view');
 });

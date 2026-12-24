@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { readSession, parseBody, supabaseRequest } = require('../lib/auth');
 
 const SEVERITY_COMPENSATION = {
     "Low (Mild Eye-Roll)": "1x Sincere Apology + Extra Compliments",
@@ -41,109 +42,55 @@ function formatTicketTime(date) {
     }
 }
 
-async function parseBody(req) {
-    if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-        return req.body;
-    }
-    if (typeof req.body === 'string') {
-        return req.body.trim() ? JSON.parse(req.body) : {};
-    }
-    if (Buffer.isBuffer(req.body)) {
-        const text = req.body.toString('utf8');
-        return text.trim() ? JSON.parse(text) : {};
-    }
-    if (req && typeof req.on === 'function') {
-        const chunks = [];
-        for await (const chunk of req) {
-            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-        }
-        const raw = Buffer.concat(chunks).toString('utf8');
-        return raw.trim() ? JSON.parse(raw) : {};
-    }
-    return {};
-}
-
 async function saveToSupabase(ticket) {
-    const baseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-    if (!baseUrl || !serviceKey) {
-        return { stored: false, rowId: null, ticketCode: ticket.ticket_code, reason: 'missing_config' };
-    }
-
-    const headers = {
-        'Content-Type': 'application/json',
-        'apikey': serviceKey,
-        'Authorization': `Bearer ${serviceKey}`,
-        'Prefer': 'return=representation'
-    };
-
     let ticketCode = ticket.ticket_code;
     for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-            const response = await fetch(`${baseUrl}/rest/v1/tickets`, {
-                method: 'POST',
-                headers,
-                body: JSON.stringify({
-                    ...ticket,
-                    ticket_code: ticketCode,
-                    status: 'open',
-                    email_sent: false
-                })
-            });
-
-            if (response.ok) {
-                const rows = await response.json();
-                const row = Array.isArray(rows) ? rows[0] : rows;
-                return {
-                    stored: true,
-                    rowId: row && row.id ? row.id : null,
-                    ticketCode
-                };
+        const result = await supabaseRequest('tickets', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=representation' },
+            body: {
+                ...ticket,
+                ticket_code: ticketCode,
+                status: 'open',
+                email_sent: false
             }
+        });
 
-            const errText = await response.text();
-            const isDuplicate = response.status === 409 || errText.includes('23505');
-            if (isDuplicate && attempt < 2) {
-                ticketCode = generateTicketCode();
-                continue;
-            }
-
-            console.error('Supabase insert failed:', response.status, errText);
-            return { stored: false, rowId: null, ticketCode, reason: 'insert_failed' };
-        } catch (err) {
-            console.error('Supabase request error:', err);
-            return { stored: false, rowId: null, ticketCode, reason: 'network_error' };
+        if (result.ok) {
+            const row = Array.isArray(result.data) ? result.data[0] : result.data;
+            return {
+                stored: true,
+                rowId: row && row.id ? row.id : null,
+                ticketCode
+            };
         }
+
+        const isDuplicate = result.status === 409 || result.errorText.includes('23505');
+        if (isDuplicate && attempt < 2) {
+            ticketCode = generateTicketCode();
+            continue;
+        }
+
+        console.error('Supabase insert failed:', result.status, result.errorText);
+        return { stored: false, rowId: null, ticketCode, reason: 'insert_failed' };
     }
 
     return { stored: false, rowId: null, ticketCode, reason: 'duplicate_retry_exhausted' };
 }
 
 async function markEmailSent(rowId) {
-    const baseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-    if (!baseUrl || !serviceKey || !rowId) return;
-
-    try {
-        const response = await fetch(`${baseUrl}/rest/v1/tickets?id=eq.${encodeURIComponent(rowId)}`, {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-                'apikey': serviceKey,
-                'Authorization': `Bearer ${serviceKey}`,
-                'Prefer': 'return=minimal'
-            },
-            body: JSON.stringify({ email_sent: true })
-        });
-        if (!response.ok) {
-            console.error('Supabase email_sent update failed:', response.status, await response.text());
-        }
-    } catch (err) {
-        console.error('Supabase PATCH error:', err);
+    if (!rowId) return;
+    const result = await supabaseRequest(`tickets?id=eq.${encodeURIComponent(rowId)}`, {
+        method: 'PATCH',
+        headers: { 'Prefer': 'return=minimal' },
+        body: { email_sent: true }
+    });
+    if (!result.ok) {
+        console.error('Supabase email_sent update failed:', result.status, result.errorText);
     }
 }
 
-async function sendResendEmail(ticket, timeStr) {
+async function sendResendEmail(ticket, timeStr, username) {
     const apiKey = process.env.RESEND_API_KEY || '';
     const toEmail = process.env.TICKET_TO_EMAIL || '';
     const fromEmail = process.env.TICKET_FROM_EMAIL || 'onboarding@resend.dev';
@@ -153,6 +100,7 @@ async function sendResendEmail(ticket, timeStr) {
 
     const safeCode = escapeHtml(ticket.ticket_code);
     const safeName = escapeHtml(ticket.name);
+    const safeUser = escapeHtml(username || '');
     const safeCategory = escapeHtml(ticket.category);
     const safeSeverity = escapeHtml(ticket.severity);
     const safeDetails = escapeHtml(ticket.details).replace(/\n/g, '<br>');
@@ -161,7 +109,7 @@ async function sendResendEmail(ticket, timeStr) {
 
     const textBody = [
         `NEW ISSUE TICKET RAISED (${ticket.ticket_code})`,
-        `From: ${ticket.name}`,
+        `From: ${ticket.name}${username ? ` (@${username})` : ''}`,
         `Time: ${timeStr}`,
         `Category: ${ticket.category}`,
         `Urgency: ${ticket.severity}`,
@@ -177,7 +125,7 @@ async function sendResendEmail(ticket, timeStr) {
                     <div style="font-family:monospace;font-size:22px;font-weight:700;color:#c9184a;margin-top:4px;">${safeCode}</div>
                 </div>
                 <div style="padding:20px 22px;font-size:14px;line-height:1.5;">
-                    <p style="margin:0 0 8px;"><strong>Filed by:</strong> ${safeName}</p>
+                    <p style="margin:0 0 8px;"><strong>Filed by:</strong> ${safeName}${safeUser ? ` <span style="color:#6c6473;">(@${safeUser})</span>` : ''}</p>
                     <p style="margin:0 0 8px;"><strong>Logged at:</strong> ${safeTime}</p>
                     <p style="margin:0 0 8px;"><strong>Category:</strong> ${safeCategory}</p>
                     <p style="margin:0 0 14px;"><strong>Urgency:</strong> ${safeSeverity}</p>
@@ -222,6 +170,11 @@ module.exports = async function handler(req, res) {
     if (req.method !== 'POST') {
         res.setHeader('Allow', 'POST');
         return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    }
+
+    const session = readSession(req);
+    if (!session) {
+        return res.status(401).json({ ok: false, error: 'Please sign in to raise a ticket' });
     }
 
     let body;
@@ -271,6 +224,7 @@ module.exports = async function handler(req, res) {
 
     const ticket = {
         ticket_code: generateTicketCode(),
+        user_id: session.userId,
         name,
         category,
         severity,
@@ -281,7 +235,7 @@ module.exports = async function handler(req, res) {
     const dbResult = await saveToSupabase(ticket);
     ticket.ticket_code = dbResult.ticketCode;
 
-    const emailResult = await sendResendEmail(ticket, timeStr);
+    const emailResult = await sendResendEmail(ticket, timeStr, session.username);
 
     if (dbResult.stored && emailResult.emailed && dbResult.rowId) {
         await markEmailSent(dbResult.rowId);

@@ -82,11 +82,89 @@
                     <span class="pulse-dot"></span>
                     24/7 VIP Desk
                 </span>
-                <span class="queue-chip" id="queue-chip">SLA: ASAP</span>
+                <div class="status-right">
+                    <div class="account-chip hidden" id="account-chip">
+                        <span id="account-username">@vip</span>
+                        <button type="button" class="signout-btn" id="signout-btn">Sign Out</button>
+                    </div>
+                    <span class="queue-chip" id="queue-chip">SLA: ASAP</span>
+                </div>
             </div>
 
+            <!-- Navigation Tabs (shown when signed in) -->
+            <nav class="nav-tabs hidden" id="nav-tabs" aria-label="Portal sections">
+                <button type="button" class="nav-tab active" data-tab="form" id="tab-form">Raise Ticket</button>
+                <button type="button" class="nav-tab" data-tab="history" id="tab-history">
+                    <span id="tab-history-label">My History</span>
+                    <span class="nav-badge hidden" id="open-count-badge">0</span>
+                </button>
+            </nav>
+
+            <!-- Booting check -->
+            <section id="boot-view" class="center-text loading-box">
+                <div class="spinner-stage">
+                    <div class="spinner-ring"></div>
+                    <span class="spinner-emoji">🎫</span>
+                </div>
+                <p class="subtitle" style="margin-bottom: 0;">Checking your VIP pass…</p>
+            </section>
+
+            <!-- Auth View (Sign In / Sign Up) -->
+            <section id="auth-view" class="hidden view-animate">
+                <h1>Welcome to <span class="gradient-text">VIP Support</span></h1>
+                <p class="subtitle">Sign in or create a quick account to raise tickets, save your history, and track every resolution.</p>
+
+                <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+                    <button type="button" class="auth-tab active" id="auth-tab-signin" data-mode="signin" role="tab" aria-selected="true">Sign In</button>
+                    <button type="button" class="auth-tab" id="auth-tab-signup" data-mode="signup" role="tab" aria-selected="false">Sign Up</button>
+                </div>
+
+                <form id="auth-form">
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="auth-username">Username</label>
+                            <span class="label-hint">3–24 chars</span>
+                        </div>
+                        <input type="text" id="auth-username" placeholder="e.g. princess_vip" autocomplete="username" minlength="3" maxlength="24" required>
+                    </div>
+
+                    <div class="form-group hidden" id="auth-display-group">
+                        <div class="label-row">
+                            <label for="auth-display-name">Display Name</label>
+                            <span class="label-hint">Optional</span>
+                        </div>
+                        <input type="text" id="auth-display-name" placeholder="How should tickets address you?" maxlength="60">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label for="auth-password">Password</label>
+                            <span class="label-hint">Min 6 chars</span>
+                        </div>
+                        <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" minlength="6" maxlength="128" required>
+                    </div>
+
+                    <div class="auth-error hidden" id="auth-error" role="alert"></div>
+
+                    <div class="magnetic-wrap" data-magnetic-zone>
+                        <button type="submit" class="magnetic-btn magnetic-melt" id="auth-submit-btn" data-magnetic>
+                            <span class="magnetic-btn-liquid" aria-hidden="true"></span>
+                            <span class="magnetic-btn-inner">
+                                <span id="auth-submit-text">Sign In</span>
+                                <span class="magnetic-arrow" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M5 12h14"></path>
+                                        <path d="m13 5 7 7-7 7"></path>
+                                    </svg>
+                                </span>
+                            </span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
             <!-- Step 1: The Form -->
-            <section id="form-view" class="view-animate">
+            <section id="form-view" class="hidden view-animate">
                 <h1>Raise an <span class="gradient-text">Issue Ticket</span></h1>
                 <p class="subtitle">Took too long to reply? Forgot a detail? Said something questionable? Log it officially for immediate damage control.</p>
 
@@ -256,8 +334,31 @@
                             <span>Share</span>
                         </button>
                     </div>
-                    <button type="button" class="text-link-btn" id="reset-btn">← Raise another issue</button>
+                    <div class="success-links">
+                        <button type="button" class="text-link-btn" id="view-history-btn">Track in My History →</button>
+                        <button type="button" class="text-link-btn" id="reset-btn">← Raise another issue</button>
+                    </div>
                 </div>
+            </section>
+
+            <!-- History & Ticket Tracking View -->
+            <section id="history-view" class="hidden view-animate">
+                <div class="history-header">
+                    <div>
+                        <h1 style="font-size: 24px; margin-bottom: 4px;" id="history-title">Ticket <span class="gradient-text">History</span></h1>
+                        <p class="subtitle" style="margin-bottom: 0;" id="history-subtitle">Track status updates and apologies in real time.</p>
+                    </div>
+                    <button type="button" class="refresh-btn" id="refresh-history-btn" aria-label="Refresh tickets">↻</button>
+                </div>
+
+                <div class="filter-pills" id="history-filters" role="group" aria-label="Filter tickets by status">
+                    <button type="button" class="filter-pill active" data-status="all">All</button>
+                    <button type="button" class="filter-pill" data-status="open">Open</button>
+                    <button type="button" class="filter-pill" data-status="in_progress">Reviewing</button>
+                    <button type="button" class="filter-pill" data-status="resolved">Resolved</button>
+                </div>
+
+                <div id="history-list" class="history-list"></div>
             </section>
         </div>
 
