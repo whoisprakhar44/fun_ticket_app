@@ -664,7 +664,8 @@ function renderHistoryList() {
         });
         card.appendChild(stepper);
 
-        const metaLine = `${ticket.name} • ${ticket.category} • ${ticket.severity}`;
+        const userTag = ticket.owner_username ? ` (@${ticket.owner_username})` : '';
+        const metaLine = `${ticket.name}${userTag} • ${ticket.category} • ${ticket.severity}`;
         card.appendChild(createEl('div', 'history-meta', metaLine));
         card.appendChild(createEl('div', 'history-details', ticket.details));
         card.appendChild(createEl('div', 'history-perk', `🎁 ${ticket.compensation}`));
@@ -714,7 +715,9 @@ function renderHistoryList() {
                     const data = await res.json().catch(() => null);
                     if (res.ok && data && data.ok && data.ticket) {
                         const idx = cachedTickets.findIndex(t => t.id === ticket.id);
-                        if (idx !== -1) cachedTickets[idx] = data.ticket;
+                        if (idx !== -1) {
+                            cachedTickets[idx] = { ...cachedTickets[idx], ...data.ticket };
+                        }
                         updateOpenBadge(cachedTickets);
                         renderHistoryList();
                     } else {

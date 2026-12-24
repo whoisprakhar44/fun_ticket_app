@@ -81,7 +81,9 @@ module.exports = async function handler(req, res) {
             filters.push(`status=eq.${encodeURIComponent(statusFilter)}`);
         }
 
-        const selectFields = 'id,ticket_code,name,category,severity,details,compensation,status,admin_note,email_sent,created_at,resolved_at';
+        const selectFields = session.role === 'admin'
+            ? 'id,ticket_code,user_id,name,category,severity,details,compensation,status,admin_note,email_sent,created_at,resolved_at'
+            : 'id,ticket_code,name,category,severity,details,compensation,status,admin_note,email_sent,created_at,resolved_at';
         const query = [
             ...filters,
             `select=${selectFields}`,
@@ -95,11 +97,22 @@ module.exports = async function handler(req, res) {
             return res.status(502).json({ ok: false, error: 'Could not load ticket history' });
         }
 
+        let tickets = Array.isArray(result.data) ? result.data : [];
         let userCount = null;
         if (session.role === 'admin') {
-            const usersRes = await supabaseRequest('users?select=id&limit=1000');
+            const usersRes = await supabaseRequest('users?select=id,username,display_name,email&limit=1000');
             if (usersRes.ok && Array.isArray(usersRes.data)) {
                 userCount = usersRes.data.length;
+                const userMap = new Map(usersRes.data.map(u => [u.id, u]));
+                tickets = tickets.map(t => {
+                    const owner = t.user_id ? userMap.get(t.user_id) : null;
+                    return {
+                        ...t,
+                        owner_username: owner ? owner.username : null,
+                        owner_display_name: owner ? owner.display_name : null,
+                        owner_email: owner ? owner.email : null
+                    };
+                });
             }
         }
 
@@ -107,7 +120,7 @@ module.exports = async function handler(req, res) {
             ok: true,
             role: session.role || 'vip',
             userCount,
-            tickets: Array.isArray(result.data) ? result.data : []
+            tickets
         });
     }
 
