@@ -457,24 +457,26 @@ function applyAuthenticatedState(user) {
     const historySubtitle = document.getElementById('history-subtitle');
 
     if (user) {
-        navTabs.classList.remove('hidden');
         accountChip.classList.remove('hidden');
         accountUser.textContent = user.role === 'admin' ? `@${user.username} • Admin` : `@${user.username}`;
         if (nameInput && !nameInput.value.trim()) {
             nameInput.value = user.displayName || user.username;
         }
         if (user.role === 'admin') {
-            tabHistoryLabel.textContent = 'All Tickets';
+            navTabs.classList.add('hidden');
             historyTitle.innerHTML = 'All <span class="gradient-text">Tickets</span>';
-            historySubtitle.textContent = 'Update ticket status and leave a note in real time.';
+            historySubtitle.textContent = 'Update ticket status and email updates in real time.';
+            switchView('history-view');
+            loadHistory(true);
         } else {
+            navTabs.classList.remove('hidden');
             tabHistoryLabel.textContent = 'My History';
             historyTitle.innerHTML = 'Ticket <span class="gradient-text">History</span>';
             historySubtitle.textContent = 'Track status updates and apologies in real time.';
+            setActiveNav('form');
+            switchView('form-view');
+            loadHistory(false);
         }
-        setActiveNav('form');
-        switchView('form-view');
-        loadHistory(false);
     } else {
         navTabs.classList.add('hidden');
         accountChip.classList.add('hidden');
@@ -491,6 +493,8 @@ function setAuthMode(mode) {
     document.getElementById('auth-tab-signup').classList.toggle('active', isSignup);
     document.getElementById('auth-tab-signin').setAttribute('aria-selected', String(!isSignup));
     document.getElementById('auth-tab-signup').setAttribute('aria-selected', String(isSignup));
+    document.getElementById('auth-email-group').classList.toggle('hidden', !isSignup);
+    document.getElementById('auth-email').required = isSignup;
     document.getElementById('auth-display-group').classList.toggle('hidden', !isSignup);
     document.getElementById('auth-password').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
     document.getElementById('auth-submit-text').textContent = isSignup ? 'Create Account' : 'Sign In';
@@ -518,6 +522,7 @@ document.getElementById('auth-form').addEventListener('submit', async (e) => {
             body: JSON.stringify({
                 action: authMode,
                 username: document.getElementById('auth-username').value.trim(),
+                email: document.getElementById('auth-email').value.trim(),
                 displayName: document.getElementById('auth-display-name').value.trim(),
                 password: document.getElementById('auth-password').value
             })

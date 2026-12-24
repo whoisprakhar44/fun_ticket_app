@@ -4,10 +4,14 @@ create table if not exists public.users (
     id uuid primary key default gen_random_uuid(),
     username text not null,
     display_name text not null,
+    email text,
     password_hash text not null,
     role text not null default 'vip' check (role in ('vip', 'admin')),
     created_at timestamptz not null default now()
 );
+
+alter table public.users
+    add column if not exists email text;
 
 create unique index if not exists users_username_lower_idx
     on public.users (lower(username));

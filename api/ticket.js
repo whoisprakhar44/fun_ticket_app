@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { readSession, parseBody, supabaseRequest } = require('../lib/auth');
+const { escapeHtml, sendEmail } = require('../lib/email');
 
 const SEVERITY_COMPENSATION = {
     "Low (Mild Eye-Roll)": "1x Sincere Apology + Extra Compliments",
@@ -10,15 +11,6 @@ const SEVERITY_COMPENSATION = {
 const MAX_NAME_LEN = 80;
 const MAX_CATEGORY_LEN = 80;
 const MAX_DETAILS_LEN = 400;
-
-function escapeHtml(value) {
-    return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
 
 function generateTicketCode() {
     return `VIP-${crypto.randomInt(1000, 10000)}`;
@@ -91,10 +83,8 @@ async function markEmailSent(rowId) {
 }
 
 async function sendResendEmail(ticket, timeStr, username) {
-    const apiKey = process.env.RESEND_API_KEY || '';
     const toEmail = process.env.TICKET_TO_EMAIL || '';
-    const fromEmail = process.env.TICKET_FROM_EMAIL || 'onboarding@resend.dev';
-    if (!apiKey || !toEmail) {
+    if (!toEmail) {
         return { emailed: false, reason: 'missing_config' };
     }
 
@@ -139,31 +129,12 @@ async function sendResendEmail(ticket, timeStr, username) {
         </div>
     `.trim();
 
-    try {
-        const response = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${apiKey}`
-            },
-            body: JSON.stringify({
-                from: fromEmail,
-                to: [toEmail],
-                subject: `[${ticket.ticket_code}] ${ticket.category} — from ${ticket.name}`,
-                text: textBody,
-                html: htmlBody
-            })
-        });
-
-        if (!response.ok) {
-            console.error('Resend send failed:', response.status, await response.text());
-            return { emailed: false, reason: 'send_failed' };
-        }
-        return { emailed: true };
-    } catch (err) {
-        console.error('Resend request error:', err);
-        return { emailed: false, reason: 'network_error' };
-    }
+    return sendEmail({
+        to: toEmail,
+        subject: `[${ticket.ticket_code}] ${ticket.category} — from ${ticket.name}`,
+        text: textBody,
+        html: htmlBody
+    });
 }
 
 module.exports = async function handler(req, res) {

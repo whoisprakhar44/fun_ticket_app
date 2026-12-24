@@ -9,6 +9,7 @@ const {
 } = require('../lib/auth');
 
 const USERNAME_RE = /^[a-zA-Z0-9_.-]{3,24}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function sanitizeUser(row) {
     return {
@@ -72,6 +73,14 @@ module.exports = async function handler(req, res) {
     const usernameLower = rawUsername.toLowerCase();
 
     if (action === 'signup') {
+        const rawEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+        if (!rawEmail || rawEmail.length > 120 || !EMAIL_RE.test(rawEmail)) {
+            return res.status(400).json({
+                ok: false,
+                error: 'A valid email address is required for status updates'
+            });
+        }
+
         const displayName = typeof body.displayName === 'string' && body.displayName.trim()
             ? body.displayName.trim().slice(0, 60)
             : rawUsername;
@@ -83,6 +92,7 @@ module.exports = async function handler(req, res) {
             body: {
                 username: usernameLower,
                 display_name: displayName,
+                email: rawEmail,
                 password_hash: passwordHash,
                 role: 'vip'
             }
